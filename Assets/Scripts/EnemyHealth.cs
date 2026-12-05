@@ -47,6 +47,7 @@ public class EnemyHealth : MonoBehaviour
 
     private int currentHealth;
     private bool isDead = false;
+    public bool IsDead => isDead;
 
     void Start()
     {
