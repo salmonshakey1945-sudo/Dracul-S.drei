@@ -22,6 +22,18 @@ public class Bullet : MonoBehaviour
     [Tooltip("発射元GameObject（自身への誤射防止用）")]
     public GameObject shooter;
 
+    [Header("Visual Settings")]
+    [Tooltip("弾の基本スケール（BulletMesh が無い場合）")]
+    public Vector3 bulletScale = new Vector3(0.06f, 0.06f, 0.16f);
+    [Tooltip("BulletMesh 子オブジェクト用のスケール")]
+    public Vector3 bulletMeshScale = new Vector3(0.12f, 0.28f, 0.12f);
+    [Tooltip("トレイルの開始幅")]
+    public float trailStartWidth = 0.06f;
+    [Tooltip("トレイルの終了幅")]
+    public float trailEndWidth = 0.01f;
+    [Tooltip("トレイルの残存時間（秒）")]
+    public float trailTime = 0.15f;
+
     private Rigidbody rb;
     private float elapsedTime = 0f;
 
@@ -56,11 +68,11 @@ public class Bullet : MonoBehaviour
         Transform meshChild = transform.Find("BulletMesh");
         if (meshChild != null)
         {
-            meshChild.localScale = new Vector3(0.5f, 1.4f, 0.5f);
+            meshChild.localScale = bulletMeshScale;
         }
-        else if (transform.localScale.x < 0.4f)
+        else
         {
-            transform.localScale = new Vector3(0.5f, 0.5f, 1.4f);
+            transform.localScale = bulletScale;
         }
 
         Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit") 
@@ -90,9 +102,9 @@ public class Bullet : MonoBehaviour
             TrailRenderer tr = GetComponent<TrailRenderer>();
             if (tr == null) tr = gameObject.AddComponent<TrailRenderer>();
             tr.material = glowMat;
-            tr.time = 0.3f;
-            tr.startWidth = 0.5f;
-            tr.endWidth = 0.05f;
+            tr.time = trailTime;
+            tr.startWidth = trailStartWidth;
+            tr.endWidth = trailEndWidth;
             tr.startColor = new Color(1.0f, 0.85f, 0.2f, 1.0f);
             tr.endColor = new Color(1.0f, 0.2f, 0.0f, 0.0f);
         }
@@ -143,6 +155,21 @@ public class Bullet : MonoBehaviour
             ApplyDamage(hitObj);
             Destroy(gameObject);
             return;
+        }
+
+        // 敵の弾が車両（M3A1 Scout Car等）に着弾した場合
+        if (targetTag == "Player")
+        {
+            var vehicleHealth = hitObj.GetComponentInParent<Dracul.Vehicle.VehicleHealth>();
+            if (vehicleHealth != null)
+            {
+                if (damage > 0)
+                {
+                    vehicleHealth.TakeDamage(damage);
+                }
+                Destroy(gameObject);
+                return;
+            }
         }
 
         // 【最強の即消滅防止ガード】

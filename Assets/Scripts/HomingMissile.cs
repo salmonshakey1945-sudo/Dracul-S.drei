@@ -181,6 +181,7 @@ public class HomingMissile : MonoBehaviour
 
         // 爆発範囲内の判定
         Collider[] hits = Physics.OverlapSphere(explodePos, explosionRadius);
+        var damagedVehicles = new System.Collections.Generic.HashSet<Dracul.Vehicle.VehicleHealth>();
         foreach (Collider col in hits)
         {
             if (col.CompareTag(targetTag) || col.transform.root.CompareTag(targetTag))
@@ -202,6 +203,14 @@ public class HomingMissile : MonoBehaviour
                 if (knockback != null)
                 {
                     knockback.ApplyKnockback(knockbackForce, explodePos, explosionRadius, knockbackUpwards);
+                }
+            }
+            else if (targetTag == "Player")
+            {
+                var vehicleHealth = col.GetComponentInParent<Dracul.Vehicle.VehicleHealth>();
+                if (vehicleHealth != null && damagedVehicles.Add(vehicleHealth) && !testDisableDamage && damage > 0)
+                {
+                    vehicleHealth.TakeDamage(damage);
                 }
             }
         }

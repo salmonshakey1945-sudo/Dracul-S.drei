@@ -51,11 +51,11 @@ namespace Dracul.Vehicle.Editor
             modelInstance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             modelInstance.transform.localScale = Vector3.one;
 
-            // Rigidbody 設定
+            // Rigidbody 設定（M3A1E3 装甲偵察車の実車重量相当）
             Rigidbody rb = root.AddComponent<Rigidbody>();
-            rb.mass = 1500f;
-            rb.linearDamping = 0.05f;
-            rb.angularDamping = 0.05f;
+            rb.mass = 4500f;
+            rb.linearDamping = 0.08f;
+            rb.angularDamping = 0.35f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
 
             // ボディ用コライダー（m3a1_noroof_body のバウンズから計算）
@@ -146,6 +146,7 @@ namespace Dracul.Vehicle.Editor
 
             // スクリプト追加と参照設定
             root.AddComponent<VehicleImpactDamage>();
+            root.AddComponent<VehicleHealth>();
             ScoutCarController carController = root.AddComponent<ScoutCarController>();
             SerializedObject carSO = new SerializedObject(carController);
             carSO.FindProperty("frontLeftWheel").objectReferenceValue = flCol;
@@ -193,13 +194,14 @@ namespace Dracul.Vehicle.Editor
             obj.transform.SetParent(parent, false);
 
             WheelCollider wc = obj.AddComponent<WheelCollider>();
-            wc.mass = 20f;
+            wc.mass = 45f;
+            wc.wheelDampingRate = 0.6f;
             wc.suspensionDistance = 0.2f;
             wc.forceAppPointDistance = 0f;
 
             JointSpring spring = wc.suspensionSpring;
-            spring.spring = 35000f;
-            spring.damper = 4500f;
+            spring.spring = 95000f;
+            spring.damper = 11000f;
             spring.targetPosition = 0.5f;
             wc.suspensionSpring = spring;
 

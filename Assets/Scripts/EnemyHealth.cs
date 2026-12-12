@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 using Dracul.Item;
 
 public class EnemyHealth : MonoBehaviour
@@ -47,11 +48,63 @@ public class EnemyHealth : MonoBehaviour
 
     private int currentHealth;
     private bool isDead = false;
+    private readonly List<Collider> generatedHitboxes = new List<Collider>();
     public bool IsDead => isDead;
 
     void Start()
     {
         currentHealth = maxHealth;
+        EnsureFullBodyHitboxes();
+    }
+
+    /// <summary>
+    /// 敵のどの部位（頭・腕・脚・胴体など）に弾が当たってもダメージが入るよう、
+    /// コライダーが無い描画パーツにトリガー用ヒットボックスを自動付与します。
+    /// </summary>
+    private void EnsureFullBodyHitboxes()
+    {
+        // 1. 通常の MeshRenderer パーツに BoxCollider (Trigger) を付与
+        foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (mr == null || mr.GetComponent<Collider>() != null) continue;
+
+            MeshFilter mf = mr.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) continue;
+
+            BoxCollider bc = mr.gameObject.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+            bc.center = mf.sharedMesh.bounds.center;
+            bc.size = mf.sharedMesh.bounds.size;
+            generatedHitboxes.Add(bc);
+        }
+
+        // 2. SkinnedMeshRenderer（ボーンアニメ付きキャラ）の場合、全身を覆うトリガーコライダーを付与
+        foreach (SkinnedMeshRenderer smr in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr == null) continue;
+
+            // ルートボーンまたは自身に既に十分大きいトリガーが無ければ追加
+            Transform host = smr.rootBone != null ? smr.rootBone : smr.transform;
+            Bounds localBounds = smr.localBounds;
+            if (localBounds.size.sqrMagnitude < 0.001f) continue;
+
+            GameObject hitboxObj = new GameObject("BodyHitbox");
+            hitboxObj.transform.SetParent(host, false);
+            BoxCollider bc = hitboxObj.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+
+            // SkinnedMeshRenderer のローカルバウンズを host 空間へ変換して設定
+            Vector3 worldCenter = smr.transform.TransformPoint(localBounds.center);
+            bc.center = host.InverseTransformPoint(worldCenter);
+            Vector3 worldSize = Vector3.Scale(localBounds.size, smr.transform.lossyScale);
+            Vector3 hostScale = host.lossyScale;
+            bc.size = new Vector3(
+                Mathf.Abs(hostScale.x) > 0.001f ? Mathf.Abs(worldSize.x / hostScale.x) : localBounds.size.x,
+                Mathf.Abs(hostScale.y) > 0.001f ? Mathf.Abs(worldSize.y / hostScale.y) : localBounds.size.y,
+                Mathf.Abs(hostScale.z) > 0.001f ? Mathf.Abs(worldSize.z / hostScale.z) : localBounds.size.z
+            );
+            generatedHitboxes.Add(bc);
+        }
     }
 
     /// <summary>
@@ -108,6 +161,15 @@ public class EnemyHealth : MonoBehaviour
         if (col != null)
         {
             col.isTrigger = true;
+        }
+
+        // 自動生成した全身ヒットボックスを無効化（死体で弾を遮らないようにする）
+        foreach (Collider hb in generatedHitboxes)
+        {
+            if (hb != null)
+            {
+                hb.enabled = false;
+            }
         }
 
         // 状態フラグを設定

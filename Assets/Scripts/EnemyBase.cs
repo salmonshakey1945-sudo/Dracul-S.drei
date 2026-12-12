@@ -36,6 +36,7 @@ public abstract class EnemyBase : MonoBehaviour
     // --- Protected / Internal ---
     protected NavMeshAgent agent;
     protected Transform player;
+    protected Dracul.Player.PlayerStats playerStats;
     protected float attackTimer = 0f;
 
     protected virtual void Start()
@@ -48,6 +49,9 @@ public abstract class EnemyBase : MonoBehaviour
         if (playerObj != null)
         {
             player = playerObj.transform;
+            playerStats = playerObj.GetComponent<Dracul.Player.PlayerStats>();
+            if (playerStats == null) playerStats = playerObj.GetComponentInParent<Dracul.Player.PlayerStats>();
+            if (playerStats == null) playerStats = playerObj.GetComponentInChildren<Dracul.Player.PlayerStats>();
         }
         else
         {
@@ -59,6 +63,14 @@ public abstract class EnemyBase : MonoBehaviour
     {
         CheckTimeCondition();
         if (player == null) return;
+        if (playerStats != null && playerStats.IsDead)
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+            }
+            return;
+        }
 
         MoveTowardPlayer();
         HandleAttackTimer();

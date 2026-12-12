@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>作業レポート - 2026-12-12 (Dracul-S.drei)</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #182028;
+      --border: #2a3642;
+      --text: #e6edf3;
+      --muted: #9aa7b4;
+      --accent: #4ea1ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --err: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+    }
+    .issue-box {
+      border-color: rgba(248, 81, 73, 0.55);
+      background: rgba(248, 81, 73, 0.08);
+    }
+    .issue-box h2 {
+      border-left-color: var(--err);
+      color: #ff8e88;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .badge-ok { background: rgba(63, 185, 80, 0.2); color: var(--ok); }
+    .badge-warn { background: rgba(210, 153, 34, 0.2); color: var(--warn); }
+    .badge-err { background: rgba(248, 81, 73, 0.2); color: var(--err); }
+    ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 6px; }
+    code {
+      background: #10161c;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9em;
+      color: #a5d6ff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    th {
+      background: #121820;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>開発作業レポート (Dracul-S.drei)</h1>
+      <div class="meta">作成日時: 2026-12-12 / ブランチ: <code>master</code></div>
+    </header>
+
+    <section class="issue-box">
+      <h2>未解決の課題：機関銃が正常に動作しない</h2>
+      <p><span class="badge badge-err">未解決</span> <code>F2</code> キーで車両後方（銃座）へ切り替えた際の車載機関銃（<code>machinegun_prefab</code> / <code>VehicleMountedGun</code>）について、以下の問題が解消されておらず次回対応が必要です。</p>
+      <ul>
+        <li><strong>カメラのめり込み</strong>：<code>F2</code> 押下後、プレイヤー視点カメラが車体・プレイヤー周辺にめり込んだ状態になる現象が継続しています。</li>
+        <li><strong>機関銃の上下照準が効かない</strong>：マウス上下操作に対して機関銃のピッチ（仰角・俯角）が動作しない状態が続いています。</li>
+      </ul>
+      <p><strong>次回確認ポイント（Unity エディタ実機確認）</strong>：</p>
+      <ul>
+        <li>シーン上の車両インスタンス（<code>SampleScene.unity</code>）において、<code>VehicleInteraction</code> / <code>VehicleMountedGun</code> の参照・オーバーライド状態および <code>Installation points</code> の実際の階層・回転軸を確認する。</li>
+        <li><code>PlayerFollowCamera</code>（<code>CinemachineCamera</code> / <code>CinemachineThirdPersonFollow</code>）が再生中にどのターゲット・コンポーネントで制御されているか、<code>AvoidObstacles</code> 以外のコンポーネント干渉が無いかを確認する。</li>
+        <li><code>PlayerAttack</code> 等との入力競合や、<code>Update()</code> 実行順（<code>LateUpdate</code> で Cinemachine より前にターゲットが上書きされていないか）を確認する。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>本日の実施内容一覧</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>項目</th>
+            <th>ステータス</th>
+            <th>概要・主な変更ファイル</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Plane(1) での敵めり込み原因調査</td>
+            <td><span class="badge badge-warn">原因特定・手順案内</span></td>
+            <td>敵が <code>NavMeshAgent</code> 移動であるのに対し、<code>NavMesh-NavMesh.asset</code>（2026/10/18）が <code>SampleScene.unity</code>（2026/12/05）より古く未再ベイクであることを特定。</td>
+          </tr>
+          <tr>
+            <td>M3A1E3 装甲車の馬力・重厚化調整</td>
+            <td><span class="badge badge-ok">実装済み</span></td>
+            <td><code>ScoutCarController.cs</code> に <code>powerMultiplier</code>・最高速度制限（前進80km/h / 後退25km/h）・速度感応ステア・エンジンブレーキ・ダウンフォースを追加。プレハブ質量を <code>4500kg</code>、サスペンションを強化。</td>
+          </tr>
+          <tr>
+            <td>装甲車 HP・大破演出・搭乗時ダメージ</td>
+            <td><span class="badge badge-ok">実装済み</span></td>
+            <td><code>VehicleHealth.cs</code> を新規作成（HP 200、搭乗時 HP バー表示、大破時爆発・タイヤ/ドア散乱・車体残存）。<code>VehicleInteraction.cs</code> に搭乗時トリガーヒットボックスを追加し、<code>Bullet.cs</code> / <code>HomingMissile.cs</code> / <code>EnemyNoon.cs</code> のダメージ分岐を実装。</td>
+          </tr>
+          <tr>
+            <td>死亡時カメラ残留 &amp; 乗車距離判定修正</td>
+            <td><span class="badge badge-ok">実装済み</span></td>
+            <td><code>PlayerStats.IsDead</code> を追加し、搭乗中の死亡時に操作系を再有効化しないよう修正（<code>EnemyBase.cs</code> でも死亡時追尾停止）。<code>CheckPlayerInRange()</code> から <code>WheelCollider</code> 等を除外し、近接時のみ G キー長押し表示が出るよう修正。</td>
+          </tr>
+          <tr>
+            <td>弾丸サイズの縮小</td>
+            <td><span class="badge badge-ok">実装済み</span></td>
+            <td><code>Bullet.cs</code> の <code>EnsureVisibility()</code> を修正し、弾スケールを <code>(0.06, 0.06, 0.16)</code>（<code>BulletMesh</code> は <code>(0.12, 0.28, 0.12)</code>）、トレイル幅を <code>0.06</code> に縮小。</td>
+          </tr>
+          <tr>
+            <td>敵の全身当たり判定拡張</td>
+            <td><span class="badge badge-ok">実装済み</span></td>
+            <td><code>EnemyHealth.cs</code> に <code>EnsureFullBodyHitboxes()</code> を追加し、すべての描画パーツにトリガー用 <code>BoxCollider</code> を自動付与。</td>
+          </tr>
+          <tr>
+            <td>車載機関銃・F1/F2 座席切り替え</td>
+            <td><span class="badge badge-err">動作不具合あり</span></td>
+            <td><code>VehicleMountedGun.cs</code> 作成、<code>Installation points</code> への <code>machinegun_prefab</code> 配置、F1/F2 切り替え実装。ただし上記の通り銃座時のカメラめり込み・上下照準不良が残存。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>変更・追加ファイル</h2>
+      <ul>
+        <li><code>Assets/Scripts/Vehicle/VehicleHealth.cs</code>（新規）</li>
+        <li><code>Assets/Scripts/Vehicle/VehicleMountedGun.cs</code>（新規）</li>
+        <li><code>Assets/Scripts/Vehicle/ScoutCarController.cs</code></li>
+        <li><code>Assets/Scripts/Vehicle/VehicleInteraction.cs</code></li>
+        <li><code>Assets/Editor/ScoutCarSetupTool.cs</code></li>
+        <li><code>Assets/Prefab/WW2_M3A1_Scout_Car_NoRoof_Drivable.prefab</code></li>
+        <li><code>Assets/Scripts/Bullet.cs</code></li>
+        <li><code>Assets/Scripts/HomingMissile.cs</code></li>
+        <li><code>Assets/Scripts/EnemyNoon.cs</code></li>
+        <li><code>Assets/Scripts/EnemyBase.cs</code></li>
+        <li><code>Assets/Scripts/EnemyHealth.cs</code></li>
+        <li><code>Assets/Scripts/Player/PlayerStats.cs</code></li>
+      </ul>
+      <p class="meta">※ <code>SampleScene.unity</code> 側の車両インスタンスに <code>m_Mass: 1500</code> のプレハブオーバーライドが残っている箇所があるため、必要に応じて Inspector で Revert してください。</p>
+    </section>
+  </div>
+</body>
+</html>

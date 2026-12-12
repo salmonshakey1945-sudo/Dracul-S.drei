@@ -24,6 +24,15 @@ public class EnemyNoon : EnemyBase
     /// <param name="target">攻撃対象（Player）</param>
     protected override void OnAttackTarget(GameObject target)
     {
+        // プレイヤーが車両に搭乗中なら車両（大破済みなら内部処理でプレイヤー）へダメージを与える
+        var vehicleHealth = target.GetComponentInParent<Dracul.Vehicle.VehicleHealth>();
+        if (vehicleHealth != null)
+        {
+            vehicleHealth.TakeDamage(damage);
+            Debug.Log($"[EnemyNoon] 搭乗中の車両に {damage} のダメージ！");
+            return;
+        }
+
         var playerStats = target.GetComponent<Dracul.Player.PlayerStats>();
         if (playerStats == null) playerStats = target.GetComponentInParent<Dracul.Player.PlayerStats>();
         if (playerStats == null) playerStats = target.GetComponentInChildren<Dracul.Player.PlayerStats>();

@@ -23,6 +23,7 @@ namespace Dracul.Player
         public float CurrentBlood => _currentBlood;
         public float MaxHealth => _maxHealth;
         public float MaxBlood => _maxBlood;
+        public bool IsDead => _isDead;
 
         private void Start()
         {
