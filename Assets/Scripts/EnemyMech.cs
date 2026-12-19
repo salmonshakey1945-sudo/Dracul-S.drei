@@ -446,7 +446,7 @@ public class EnemyMech : EnemyBase
             b.damage = testDisableDamage ? 0 : machineGunDamage;
         }
 
-        if (audioSource != null && audioSmallCanon != null)
+        if (!PlayAttackSound(false) && audioSource != null && audioSmallCanon != null)
         {
             audioSource.PlayOneShot(audioSmallCanon, 0.8f);
         }
@@ -476,7 +476,7 @@ public class EnemyMech : EnemyBase
             missile.damage = missileDamage;
         }
 
-        if (audioSource != null && audioBigCanon != null)
+        if (!PlayAttackSound(true) && audioSource != null && audioBigCanon != null)
         {
             audioSource.PlayOneShot(audioBigCanon, 1.0f);
         }
@@ -489,9 +489,11 @@ public class EnemyMech : EnemyBase
     public void ShootBigCanonA() => FireBigCanonMissile(true);
     public void ShootBigCanonB() => FireBigCanonMissile(false);
 
+    protected override bool UseAutoMoveSound => false;
+
     public void FootStep()
     {
-        if (audioSource != null && audioFootStep != null)
+        if (!PlayMoveSound() && audioSource != null && audioFootStep != null)
         {
             audioSource.PlayOneShot(audioFootStep, 0.4f);
         }

@@ -24,6 +24,8 @@ public class EnemyNoon : EnemyBase
     /// <param name="target">攻撃対象（Player）</param>
     protected override void OnAttackTarget(GameObject target)
     {
+        PlayAttackSound();
+
         // プレイヤーが車両に搭乗中なら車両（大破済みなら内部処理でプレイヤー）へダメージを与える
         var vehicleHealth = target.GetComponentInParent<Dracul.Vehicle.VehicleHealth>();
         if (vehicleHealth != null)

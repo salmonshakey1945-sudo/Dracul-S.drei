@@ -289,6 +289,7 @@ MonoBehaviour:
   itemDropProbability: 1
   itemDropPrefab: {fileID: 0}
   isInvestigable: 0
+  soundProfile: {fileID: 11400000, guid: 454c7aeb50e8dd545bc0604bd902f549, type: 2}
 --- !u!114 &3175647435136400985
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -306,6 +307,8 @@ MonoBehaviour:
   attackInterval: 1.5
   activeTime: 1
   testDisableDamage: 0
+  machineGunDamage: 4
+  missileDamage: 25
   idealDistance: 11
   minDistance: 7
   maxDistance: 16
@@ -324,9 +327,12 @@ MonoBehaviour:
   audioFootStep: {fileID: 8300000, guid: 677c375969b339142afa26a8c2ca3e47, type: 3}
   enableBodyAim: 1
   bodyBone: {fileID: 4345160361885757042}
+  invertAimYaw: 0
+  invertMissilePitch: 0
   maxAimYawAngle: 75
   aimSpeed: 8
   missileAimUpAngle: 25
+  testIgnoreTimeCondition: 0
 --- !u!4 &4345160361885756976 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 400082, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}

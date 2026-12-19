@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97a99938a9cbe5a4cacae9b507e48752, type: 3}
+  m_Name: SE_Mech_Move
+  m_EditorClassIdentifier: Assembly-CSharp::Dracul.Audio.SoundCue
+  clips:
+  - {fileID: 8300000, guid: ac1568ef6f4b83244adb12d71886e026, type: 3}
+  volumeMin: 0.85
+  volumeMax: 1
+  pitchMin: 0.95
+  pitchMax: 1.05
+  spatialBlend: 1
+  minDistance: 3
+  maxDistance: 50
+  cooldown: 0.05
+  mixerGroup: {fileID: 0}

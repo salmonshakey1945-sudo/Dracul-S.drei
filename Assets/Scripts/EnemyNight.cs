@@ -194,7 +194,7 @@ public class EnemyNight : EnemyBase
         }
 
         // 発射音
-        if (audioSource != null && shootSound != null)
+        if (!PlayAttackSound() && audioSource != null && shootSound != null)
         {
             audioSource.PlayOneShot(shootSound, 0.7f);
         }

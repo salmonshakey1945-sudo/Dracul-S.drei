@@ -41,7 +41,9 @@ namespace Dracul.Vehicle
         [Tooltip("CinemachineThirdPersonFollow 使用時の車両カメラ距離")]
         [SerializeField] private float vehicleCameraDistance = 7.0f;
         [Tooltip("銃座（F2）時のプレイヤー視点カメラ距離（近すぎると車体にめり込むため調整用）")]
-        [SerializeField] private float gunnerCameraDistance = 4.0f;
+        [SerializeField] private float gunnerCameraDistance = 3.0f;
+        [Tooltip("銃座（F2）時のカメラ位置オフセット（銃の右上後方から見やすくする）")]
+        [SerializeField] private Vector3 gunnerShoulderOffset = new Vector3(0.8f, 0.75f, 0f);
         [Tooltip("マウス視点回転の感度")]
         [SerializeField] private float cameraLookSensitivity = 0.15f;
         [Tooltip("Cinemachine が無いシーン用のフォールバックカメラ")]
@@ -69,12 +71,17 @@ namespace Dracul.Vehicle
         private CinemachineThirdPersonFollow thirdPersonFollow;
         private Transform originalTrackingTarget;
         private float originalCameraDistance;
+        private Vector3 originalShoulderOffset;
         private bool originalAvoidObstaclesEnabled;
+        private LayerMask originalCollisionFilter;
         private Camera originalMainCamera;
+        private Vector3 originalFallbackCamLocalPos;
+        private Quaternion originalFallbackCamLocalRot;
 
         // 車両カメラターゲット回転用
         private float camYaw;
         private float camPitch = 15f;
+        private Vector3 originalCameraTargetLocalPos;
 
         // 搭乗中のプレイヤー状態復元用
         private Transform originalPlayerParent;
@@ -120,10 +127,16 @@ namespace Dracul.Vehicle
             {
                 cameraTarget = transform;
             }
+            else if (cameraTarget != transform)
+            {
+                originalCameraTargetLocalPos = cameraTarget.localPosition;
+            }
 
             if (fallbackCarCamera != null)
             {
                 fallbackCarCamera.enabled = false;
+                originalFallbackCamLocalPos = fallbackCarCamera.transform.localPosition;
+                originalFallbackCamLocalRot = fallbackCarCamera.transform.localRotation;
             }
         }
 
@@ -171,24 +184,32 @@ namespace Dracul.Vehicle
             {
                 isPlayerInRange = true;
                 HandleSeatSwitchInput();
+            }
 
-                if (currentSeat == VehicleSeat.Gunner && playerObject != null)
+            HandleHoldInput();
+        }
+
+        private void LateUpdate()
+        {
+            if (!isOccupied || IsPlayerDead()) return;
+
+            UpdateVehicleCameraRotation();
+
+            if (currentSeat == VehicleSeat.Gunner)
+            {
+                if (playerObject != null)
                 {
                     UpdateGunnerOrbitPosition();
                 }
 
-                // 親(playerObject)の位置・回転を更新した後にカメラターゲットのワールド回転を確定させ、
-                // 親子回転による無限ループを防ぐ
-                UpdateVehicleCameraRotation();
+                UpdateGunnerCameraTargetPosition();
 
-                if (currentSeat == VehicleSeat.Gunner && mountedGun != null)
+                if (mountedGun != null)
                 {
                     Vector3 aimDir = Quaternion.Euler(camPitch, camYaw, 0f) * Vector3.forward;
-                    mountedGun.SetAimDirection(aimDir);
+                    mountedGun.SetAimDirection(aimDir, true);
                 }
             }
-
-            HandleHoldInput();
         }
 
         private bool IsPlayerDead()
@@ -700,13 +721,17 @@ namespace Dracul.Vehicle
             {
                 originalTrackingTarget = activeCinemachineCam.Target.TrackingTarget;
                 activeCinemachineCam.Target.TrackingTarget = cameraTarget;
+                activeCinemachineCam.Follow = cameraTarget;
 
-                thirdPersonFollow = activeCinemachineCam.GetComponent<CinemachineThirdPersonFollow>();
+                thirdPersonFollow = activeCinemachineCam.GetComponentInChildren<CinemachineThirdPersonFollow>(true);
                 if (thirdPersonFollow != null)
                 {
                     originalCameraDistance = thirdPersonFollow.CameraDistance;
+                    originalShoulderOffset = thirdPersonFollow.ShoulderOffset;
                     originalAvoidObstaclesEnabled = thirdPersonFollow.AvoidObstacles.Enabled;
+                    originalCollisionFilter = thirdPersonFollow.AvoidObstacles.CollisionFilter;
                     thirdPersonFollow.AvoidObstacles.Enabled = false;
+                    thirdPersonFollow.AvoidObstacles.CollisionFilter = 0;
                     thirdPersonFollow.CameraDistance = vehicleCameraDistance;
                 }
                 return;
@@ -725,23 +750,28 @@ namespace Dracul.Vehicle
         {
             if (activeCinemachineCam != null)
             {
+                activeCinemachineCam.Target.TrackingTarget = cameraTarget;
+                activeCinemachineCam.Follow = cameraTarget;
+
                 if (usePlayerView)
                 {
-                    if (originalTrackingTarget != null)
-                    {
-                        activeCinemachineCam.Target.TrackingTarget = originalTrackingTarget;
-                    }
+                    UpdateGunnerCameraTargetPosition();
                     if (thirdPersonFollow != null)
                     {
-                        thirdPersonFollow.CameraDistance = Mathf.Max(originalCameraDistance, gunnerCameraDistance);
+                        thirdPersonFollow.CameraDistance = gunnerCameraDistance;
+                        thirdPersonFollow.ShoulderOffset = gunnerShoulderOffset;
                     }
                 }
                 else
                 {
-                    activeCinemachineCam.Target.TrackingTarget = cameraTarget;
+                    if (cameraTarget != null && cameraTarget != transform)
+                    {
+                        cameraTarget.localPosition = originalCameraTargetLocalPos;
+                    }
                     if (thirdPersonFollow != null)
                     {
                         thirdPersonFollow.CameraDistance = vehicleCameraDistance;
+                        thirdPersonFollow.ShoulderOffset = originalShoulderOffset;
                     }
                 }
                 return;
@@ -749,16 +779,55 @@ namespace Dracul.Vehicle
 
             if (fallbackCarCamera != null)
             {
-                fallbackCarCamera.enabled = !usePlayerView;
                 if (originalMainCamera != null)
                 {
-                    originalMainCamera.enabled = usePlayerView;
+                    originalMainCamera.enabled = false;
                 }
+                fallbackCarCamera.enabled = true;
+
+                if (usePlayerView)
+                {
+                    UpdateGunnerCameraTargetPosition();
+                    fallbackCarCamera.transform.localPosition = new Vector3(
+                        gunnerShoulderOffset.x,
+                        gunnerShoulderOffset.y,
+                        -gunnerCameraDistance
+                    );
+                    fallbackCarCamera.transform.localRotation = Quaternion.identity;
+                }
+                else
+                {
+                    if (cameraTarget != null && cameraTarget != transform)
+                    {
+                        cameraTarget.localPosition = originalCameraTargetLocalPos;
+                    }
+                    fallbackCarCamera.transform.localPosition = originalFallbackCamLocalPos;
+                    fallbackCarCamera.transform.localRotation = originalFallbackCamLocalRot;
+                }
+            }
+        }
+
+        private void UpdateGunnerCameraTargetPosition()
+        {
+            if (cameraTarget == null || cameraTarget == transform) return;
+
+            if (mountedGun != null && mountedGun.GunPivot != null)
+            {
+                cameraTarget.position = mountedGun.GunPivot.position;
+            }
+            else if (gunnerStandPoint != null)
+            {
+                cameraTarget.position = gunnerStandPoint.position + Vector3.up * 1.4f;
             }
         }
 
         private void RestorePlayerCamera()
         {
+            if (cameraTarget != null && cameraTarget != transform)
+            {
+                cameraTarget.localPosition = originalCameraTargetLocalPos;
+            }
+
             if (activeCinemachineCam != null)
             {
                 if (originalTrackingTarget != null)
@@ -768,7 +837,9 @@ namespace Dracul.Vehicle
                 if (thirdPersonFollow != null)
                 {
                     thirdPersonFollow.CameraDistance = originalCameraDistance;
+                    thirdPersonFollow.ShoulderOffset = originalShoulderOffset;
                     thirdPersonFollow.AvoidObstacles.Enabled = originalAvoidObstaclesEnabled;
+                    thirdPersonFollow.AvoidObstacles.CollisionFilter = originalCollisionFilter;
                 }
                 activeCinemachineCam = null;
                 thirdPersonFollow = null;
@@ -778,6 +849,8 @@ namespace Dracul.Vehicle
             if (fallbackCarCamera != null)
             {
                 fallbackCarCamera.enabled = false;
+                fallbackCarCamera.transform.localPosition = originalFallbackCamLocalPos;
+                fallbackCarCamera.transform.localRotation = originalFallbackCamLocalRot;
                 if (originalMainCamera != null) originalMainCamera.enabled = true;
             }
         }
@@ -789,17 +862,11 @@ namespace Dracul.Vehicle
             Vector2 delta = Mouse.current.delta.ReadValue();
             camYaw += delta.x * cameraLookSensitivity;
             camPitch -= delta.y * cameraLookSensitivity;
-            camPitch = Mathf.Clamp(camPitch, -30f, 45f);
+            camPitch = Mathf.Clamp(camPitch, -40f, 35f);
 
-            Quaternion targetRot = Quaternion.Euler(camPitch, camYaw, 0f);
-
-            if (currentSeat == VehicleSeat.Gunner && originalTrackingTarget != null)
+            if (cameraTarget != null && cameraTarget != transform)
             {
-                originalTrackingTarget.rotation = targetRot;
-            }
-            else if (cameraTarget != transform)
-            {
-                cameraTarget.rotation = targetRot;
+                cameraTarget.rotation = Quaternion.Euler(camPitch, camYaw, 0f);
             }
         }
 

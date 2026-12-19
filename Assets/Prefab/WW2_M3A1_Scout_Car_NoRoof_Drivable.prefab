@@ -159,6 +159,7 @@ GameObject:
   - component: {fileID: 2022161855258022217}
   - component: {fileID: 4419761600541482578}
   - component: {fileID: 7788990011223344556}
+  - component: {fileID: 4933277796098218343}
   m_Layer: 0
   m_Name: WW2_M3A1_Scout_Car_NoRoof_Drivable
   m_TagString: Untagged
@@ -275,6 +276,7 @@ MonoBehaviour:
   cameraTarget: {fileID: 2659466963602415278}
   vehicleCameraDistance: 7
   gunnerCameraDistance: 4
+  gunnerShoulderOffset: {x: 0.7, y: 0.7, z: 0}
   cameraLookSensitivity: 0.15
   fallbackCarCamera: {fileID: 3125748351573768938}
   showSimplePrompt: 1
@@ -334,6 +336,32 @@ MonoBehaviour:
   hpSlider: {fileID: 0}
   hpText: {fileID: 0}
   hpFillImage: {fileID: 0}
+--- !u!114 &4933277796098218343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3596823821803028187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fd3fc9fb3aeb784191ab77e37daa493, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Dracul.Vehicle.ScoutCarAudio
+  engineLoopClip: {fileID: 8300000, guid: 167044370e2d9ff4b82232a78519105e, type: 3}
+  referenceMaxSpeedKmh: 80
+  minEnginePitch: 0.75
+  maxEnginePitch: 1.65
+  idleEngineVolume: 0.25
+  maxEngineVolume: 0.85
+  engineSmoothSpeed: 6
+  brakeClip: {fileID: 0}
+  minBrakeSpeedKmh: 6
+  maxBrakeVolume: 0.7
+  brakeFadeSpeed: 10
+  minDistance: 4
+  maxDistance: 60
+  mixerGroup: {fileID: 0}
 --- !u!1 &5283141067569396149
 GameObject:
   m_ObjectHideFlags: 0

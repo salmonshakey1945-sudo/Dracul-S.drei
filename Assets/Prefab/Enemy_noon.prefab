@@ -136,7 +136,9 @@ MonoBehaviour:
   finalExplosionPrefab: {fileID: 1240250018707908, guid: 5656e7ea1f1a75d4c895547ec2b824b3, type: 3}
   finalExplosionLifeTime: 1.5
   fallDownDuration: 1
+  fallDownYOffset: 0
   deadStayTime: 2
+  sinkAfterDeath: 0
   bloodGiveAmount: 30
   canBeAbsorbed: 1
   isAbsorbable: 0
@@ -144,6 +146,7 @@ MonoBehaviour:
   itemDropProbability: 0.5
   itemDropPrefab: {fileID: 0}
   isInvestigable: 0
+  soundProfile: {fileID: 11400000, guid: 0ebd6ba65ef2a7840a12994b0ce11dd2, type: 2}
 --- !u!54 &-478904989794238124
 Rigidbody:
   m_ObjectHideFlags: 0

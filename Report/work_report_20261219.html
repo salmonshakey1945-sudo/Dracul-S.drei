@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>作業レポート - 2026-12-19 (Dracul-S.drei)</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #182028;
+      --border: #2a3642;
+      --text: #e6edf3;
+      --muted: #9aa7b4;
+      --accent: #4ea1ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --err: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+    }
+    h3 {
+      margin-bottom: 6px;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    ul, ol {
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .badge-ok { background: rgba(63, 185, 80, 0.18); color: var(--ok); }
+    .badge-new { background: rgba(78, 161, 255, 0.18); color: var(--accent); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.93rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>作業レポート - 2026-12-19</h1>
+      <div class="meta">プロジェクト: Dracul-S.drei / 対象: 車両銃座カメラ・照準同期修正 ＆ 効果音システム構築</div>
+    </header>
+
+    <section>
+      <h2>1. 本日の作業サマリー</h2>
+      <ul>
+        <li><span class="badge badge-ok">修正</span> F2キーで車両後部（銃座）へ移動した際のカメラ上下回転・切り替え・機関銃照準の同期不具合を解消。</li>
+        <li><span class="badge badge-new">新規</span> ScriptableObject ベースの効果音システム（<code>SoundCue</code> / <code>EnemySoundProfile</code> / <code>SoundManager</code>）を実装。</li>
+        <li><span class="badge badge-new">新規</span> 車両の走行音・ブレーキ音を車速と入力に応じて制御する <code>ScoutCarAudio</code> を実装。</li>
+        <li><span class="badge badge-ok">統合</span> 機関銃の発射音、敵（Noon / Night / 大型 Mech）の移動音・攻撃音・被弾音・死亡音を各スクリプトへ組み込み、プレハブ・サウンドアセットを設定。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. F2銃座カメラ・機関銃照準の修正</h2>
+      <h3>課題</h3>
+      <ul>
+        <li>F2キーで後部機銃へ移動した際、マウス上下でカメラが動かず、機関銃の向きと視点がマウスと一致していなかった。</li>
+        <li>フォールバックカメラ使用時に銃座へ切り替えると、車両後方カメラではなくプレイヤー視点のまま映ってしまう問題があった。</li>
+      </ul>
+      <h3>対応内容</h3>
+      <ul>
+        <li><code>Assets/Scripts/Vehicle/VehicleInteraction.cs</code>
+          <ul>
+            <li>銃座時も <code>TrackingTarget</code>（および <code>Follow</code>）を車両側の <code>cameraTarget</code> に統一し、<code>UpdateGunnerCameraTargetPosition()</code> で銃架位置へ配置するよう変更。</li>
+            <li>カメラ回転・プレイヤー円軌道移動・機関銃照準の更新を <code>LateUpdate()</code> に統合し、Cinemachine の更新直前に同一フレームで確定させるよう修正。</li>
+            <li><code>fallbackCarCamera</code> 使用時も銃座で後方カメラへ切り替わるよう <code>SetCameraMode()</code> を修正し、操縦席復帰・降車時にローカル位置・回転を復元するよう対応。</li>
+          </ul>
+        </li>
+        <li><code>Assets/Scripts/Vehicle/VehicleMountedGun.cs</code>
+          <ul>
+            <li><code>SetAimDirection(Vector3 worldDirection, bool immediate = false)</code> を追加し、銃座操作時は追従遅延なくカメラと同一フレームで銃架の向きを同期。</li>
+            <li><code>minPitch</code> / <code>maxPitch</code> を <code>-40f</code> 〜 <code>35f</code> に調整し、カメラ側の Pitch 制限と一致させた。</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. 効果音システムの設計・実装</h2>
+      <h3>コアアーキテクチャ（Assets/Scripts/Audio/）</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ファイル</th>
+            <th>役割</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>SoundCue.cs</code></td>
+            <td>効果音1種類分の複数クリップ（ランダム選択）、音量・ピッチ揺らぎ、3D減衰距離、連続再生クールダウン、<code>AudioMixerGroup</code> を保持する ScriptableObject。</td>
+          </tr>
+          <tr>
+            <td><code>EnemySoundProfile.cs</code></td>
+            <td>敵種別（Noon / Night / 大型 Mech）ごとに移動・攻撃・第2攻撃・被弾・死亡の <code>SoundCue</code> をまとめる ScriptableObject。</td>
+          </tr>
+          <tr>
+            <td><code>SoundManager.cs</code></td>
+            <td><code>AudioSource</code> プール（初期24・最大48）による3D/2D効果音再生と <code>SoundCue</code> 単位のクールダウン制御を行うシングルトン（自動生成対応）。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>車両・敵への組み込み</h3>
+      <ul>
+        <li><code>Assets/Scripts/Vehicle/ScoutCarAudio.cs</code> / <code>ScoutCarController.cs</code>: 車速（<code>CurrentSpeedKmh</code>）に応じたエンジン走行音のピッチ・音量補間と、<code>IsBraking</code> 時のブレーキ音フェードを実装。</li>
+        <li><code>Assets/Scripts/Vehicle/VehicleMountedGun.cs</code>: 機銃発射音に <code>SoundCue</code>（<code>shootCue</code>）を追加し、連射時のピッチ揺らぎ・クールダウンに対応。</li>
+        <li><code>Assets/Scripts/EnemyHealth.cs</code>: <code>EnemySoundProfile</code> による被弾音（<code>hitCue</code>）と死亡音（<code>deathCue</code>）の再生を追加。</li>
+        <li><code>Assets/Scripts/EnemyBase.cs</code> / <code>EnemyNoon.cs</code> / <code>EnemyNight.cs</code> / <code>EnemyMech.cs</code>: 移動音および各攻撃（Noon近接、Night射撃、Mech小口径/大口径キャノン）の効果音再生を統合。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. アセット・プレハブ更新</h2>
+      <ul>
+        <li><code>Assets/sounds/</code> 配下に効果音アセット・<code>SoundCue</code>・<code>EnemySoundProfile</code> を追加。</li>
+        <li><code>Assets/Prefab/Enemy_noon.prefab</code> / <code>Enemy_night.prefab</code> / <code>Enemy_Mech.prefab</code> にそれぞれの <code>EnemySoundProfile</code> を設定。</li>
+        <li><code>Assets/Prefab/WW2_M3A1_Scout_Car_NoRoof_Drivable.prefab</code> および <code>Assets/Scenes/SampleScene.unity</code> を更新。</li>
+        <li>既存レポートHTMLファイルを <code>Report/</code> フォルダへ整理移動。</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

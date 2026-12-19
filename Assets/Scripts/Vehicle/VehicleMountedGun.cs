@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Dracul.Audio;
 
 namespace Dracul.Vehicle
 {
@@ -16,7 +17,9 @@ namespace Dracul.Vehicle
         [SerializeField] private Transform muzzlePoint;
         [Tooltip("発射する弾丸プレハブ（Bulletコンポーネント付き）")]
         [SerializeField] private GameObject bulletPrefab;
-        [Tooltip("発射時の効果音（任意）")]
+        [Tooltip("発射時の効果音（SoundCue 推奨。ランダムピッチ・クールダウン対応）")]
+        [SerializeField] private SoundCue shootCue;
+        [Tooltip("発射時の効果音（単発AudioClip用フォールバック）")]
         [SerializeField] private AudioClip shootSound;
 
         [Header("Firing Settings")]
@@ -27,11 +30,11 @@ namespace Dracul.Vehicle
         [Tooltip("弾速（m/s）")]
         [SerializeField] private float bulletSpeed = 40f;
         [Tooltip("銃架の追従旋回速度（度/秒）")]
-        [SerializeField] private float aimTurnSpeed = 360f;
+        [SerializeField] private float aimTurnSpeed = 720f;
         [Tooltip("仰角の最小角度（負の値＝上向き制限）")]
-        [SerializeField] private float minPitch = -35f;
+        [SerializeField] private float minPitch = -40f;
         [Tooltip("仰角の最大角度（正の値＝下向き制限）")]
-        [SerializeField] private float maxPitch = 25f;
+        [SerializeField] private float maxPitch = 35f;
 
         private bool isGunnerActive = false;
         private float fireTimer = 0f;
@@ -89,12 +92,17 @@ namespace Dracul.Vehicle
         /// <summary>
         /// 外部（VehicleInteraction等）からワールド空間の照準方向を直接指定します。
         /// </summary>
-        public void SetAimDirection(Vector3 worldDirection)
+        public void SetAimDirection(Vector3 worldDirection, bool immediate = false)
         {
             if (worldDirection.sqrMagnitude > 0.0001f)
             {
                 externalAimDir = worldDirection.normalized;
                 hasExternalAimDir = true;
+
+                if (immediate && isGunnerActive && (vehicleHealth == null || !vehicleHealth.IsDestroyed))
+                {
+                    UpdateGunAim(true);
+                }
             }
         }
 
@@ -123,7 +131,10 @@ namespace Dracul.Vehicle
             if (!isGunnerActive) return;
             if (vehicleHealth != null && vehicleHealth.IsDestroyed) return;
 
-            UpdateGunAim();
+            if (!hasExternalAimDir)
+            {
+                UpdateGunAim(false);
+            }
 
             fireTimer -= Time.deltaTime;
             if (Mouse.current != null && Mouse.current.leftButton.isPressed && fireTimer <= 0f)
@@ -133,7 +144,7 @@ namespace Dracul.Vehicle
             }
         }
 
-        private void UpdateGunAim()
+        private void UpdateGunAim(bool immediate)
         {
             if (gunPivot == null) return;
 
@@ -162,11 +173,13 @@ namespace Dracul.Vehicle
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
             Quaternion targetLocalRot = Quaternion.Euler(pitch, yaw, 0f);
-            gunPivot.localRotation = Quaternion.RotateTowards(
-                gunPivot.localRotation,
-                targetLocalRot,
-                aimTurnSpeed * Time.deltaTime
-            );
+            gunPivot.localRotation = immediate
+                ? targetLocalRot
+                : Quaternion.RotateTowards(
+                    gunPivot.localRotation,
+                    targetLocalRot,
+                    aimTurnSpeed * Time.deltaTime
+                );
         }
 
         private void Fire()
@@ -230,7 +243,11 @@ namespace Dracul.Vehicle
                 }
             }
 
-            if (audioSource != null && shootSound != null)
+            if (shootCue != null && shootCue.HasClips)
+            {
+                SoundManager.Instance.Play3D(shootCue, spawnPos);
+            }
+            else if (audioSource != null && shootSound != null)
             {
                 audioSource.PlayOneShot(shootSound, 0.7f);
             }

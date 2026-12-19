@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using Dracul.Audio;
 
 /// <summary>
 /// 出現する時間帯の条件。
@@ -37,13 +38,18 @@ public abstract class EnemyBase : MonoBehaviour
     protected NavMeshAgent agent;
     protected Transform player;
     protected Dracul.Player.PlayerStats playerStats;
+    protected EnemyHealth cachedHealth;
     protected float attackTimer = 0f;
+    private float moveSoundTimer = 0f;
+
+    protected virtual bool UseAutoMoveSound => true;
 
     protected virtual void Start()
     {
         agent = GetComponent<NavMeshAgent>();
         agent.speed = speed;
         agent.stoppingDistance = stoppingDistance;
+        cachedHealth = GetComponent<EnemyHealth>();
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
@@ -73,7 +79,51 @@ public abstract class EnemyBase : MonoBehaviour
         }
 
         MoveTowardPlayer();
+        UpdateMoveSound();
         HandleAttackTimer();
+    }
+
+    private void UpdateMoveSound()
+    {
+        if (!UseAutoMoveSound) return;
+        if (cachedHealth == null || cachedHealth.IsDead || cachedHealth.SoundProfile == null) return;
+
+        SoundCue moveCue = cachedHealth.SoundProfile.moveCue;
+        if (moveCue == null || !moveCue.HasClips) return;
+
+        if (agent != null && agent.isOnNavMesh && !agent.isStopped && agent.velocity.sqrMagnitude > 0.25f)
+        {
+            moveSoundTimer -= Time.deltaTime;
+            if (moveSoundTimer <= 0f)
+            {
+                SoundManager.Instance.Play3D(moveCue, transform.position);
+                moveSoundTimer = Mathf.Max(0.1f, cachedHealth.SoundProfile.moveStepInterval);
+            }
+        }
+        else
+        {
+            moveSoundTimer = 0f;
+        }
+    }
+
+    protected bool PlayAttackSound(bool secondary = false)
+    {
+        if (cachedHealth == null || cachedHealth.SoundProfile == null) return false;
+        SoundCue cue = secondary ? cachedHealth.SoundProfile.secondaryAttackCue : cachedHealth.SoundProfile.attackCue;
+        if (cue == null || !cue.HasClips) return false;
+
+        SoundManager.Instance.Play3D(cue, transform.position);
+        return true;
+    }
+
+    protected bool PlayMoveSound()
+    {
+        if (cachedHealth == null || cachedHealth.SoundProfile == null) return false;
+        SoundCue cue = cachedHealth.SoundProfile.moveCue;
+        if (cue == null || !cue.HasClips) return false;
+
+        SoundManager.Instance.Play3D(cue, transform.position);
+        return true;
     }
 
     // ── 時間帯チェック ──────────────────────────────────────

@@ -65,6 +65,9 @@ namespace Dracul.Vehicle
         private Quaternion rrRotationOffset = Quaternion.identity;
 
         public bool IsDriving => isDriving;
+        public bool IsDestroyed => isDestroyed;
+        public bool IsBraking { get; private set; }
+        public float CurrentSpeedKmh => rb != null ? rb.linearVelocity.magnitude * 3.6f : 0f;
 
         private void Awake()
         {
@@ -125,6 +128,7 @@ namespace Dracul.Vehicle
         {
             if (!isDriving)
             {
+                IsBraking = false;
                 currentSteerAngle = 0f;
                 ApplySteer(0f);
                 ApplyMotor(0f);
@@ -153,6 +157,7 @@ namespace Dracul.Vehicle
 
             if (isBraking)
             {
+                IsBraking = true;
                 ApplyMotor(0f);
                 ApplyBrake(brakeTorque);
                 return;
@@ -162,10 +167,13 @@ namespace Dracul.Vehicle
             bool isReversingDirection = (throttle > 0.1f && forwardSpeed < -1.0f) || (throttle < -0.1f && forwardSpeed > 1.0f);
             if (isReversingDirection)
             {
+                IsBraking = true;
                 ApplyMotor(0f);
                 ApplyBrake(brakeTorque * 0.8f);
                 return;
             }
+
+            IsBraking = false;
 
             if (Mathf.Abs(throttle) < 0.05f)
             {

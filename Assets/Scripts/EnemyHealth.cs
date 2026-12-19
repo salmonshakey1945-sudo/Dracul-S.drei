@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using Dracul.Audio;
 using Dracul.Item;
 
 public class EnemyHealth : MonoBehaviour
@@ -46,10 +47,15 @@ public class EnemyHealth : MonoBehaviour
     [HideInInspector]
     public bool isInvestigable = false;
 
+    [Header("Audio")]
+    [Tooltip("この敵種別（Noon / Night / 大型Mech）の効果音プロファイル")]
+    [SerializeField] private EnemySoundProfile soundProfile;
+
     private int currentHealth;
     private bool isDead = false;
     private readonly List<Collider> generatedHitboxes = new List<Collider>();
     public bool IsDead => isDead;
+    public EnemySoundProfile SoundProfile => soundProfile;
 
     void Start()
     {
@@ -119,7 +125,15 @@ public class EnemyHealth : MonoBehaviour
         if (currentHealth <= 0)
         {
             isDead = true;
+            if (soundProfile != null && soundProfile.deathCue != null)
+            {
+                SoundManager.Instance.Play3D(soundProfile.deathCue, transform.position);
+            }
             StartCoroutine(DeathSequence());
+        }
+        else if (soundProfile != null && soundProfile.hitCue != null)
+        {
+            SoundManager.Instance.Play3D(soundProfile.hitCue, transform.position);
         }
     }
 
